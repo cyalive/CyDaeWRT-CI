@@ -79,16 +79,16 @@ else
   log "failed to download latest geosite.dat, not updating!"
 fi
 
-#重启dead 或者dae
+# 重载 honk
 if [ "$update_success" = true ]; then
-  if /etc/init.d/daed running; then
-    log "daed is reloading"
-    /etc/init.d/daed restart
-    log "daed has reloaded"
-  elif /etc/init.d/dae running; then
-    log "dae is reloading"
-    /etc/init.d/dae restart
-    log "dae has reloaded"
+  if pidof honk-core >/dev/null 2>&1; then
+    if [ -x /usr/bin/honk-core ] && /usr/bin/honk-core reload >/dev/null 2>&1; then
+      log "honk-core has reloaded"
+    elif [ -x /etc/init.d/honk ]; then
+      log "honk is restarting"
+      /etc/init.d/honk restart
+      log "honk has restarted"
+    fi
   fi
 fi
 

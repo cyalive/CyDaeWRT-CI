@@ -77,13 +77,25 @@ if [ -f "$TS_FILE" ]; then
 fi
 
 #修复Rust编译失败
-RUST_FILE=$(find ../feeds/packages/ -maxdepth 3 -type f -wholename "*/rust/Makefile")
-if [ -f "$RUST_FILE" ]; then
+RUST_FILE=$(find ../feeds/packages/ ../tools/ -maxdepth 3 -type f -wholename "*/rust/Makefile" 2>/dev/null)
+if [ -n "$RUST_FILE" ]; then
 	echo " "
 
-	sed -i 's/ci-llvm=true/ci-llvm=false/g' $RUST_FILE
+	for RF in $RUST_FILE; do
+		sed -i 's/ci-llvm=true/ci-llvm=false/g' "$RF"
+	done
 
 	cd $PKG_PATH && echo "rust has been fixed!"
+fi
+
+#关闭GnuTLS的TPM2自动探测，避免引入未声明的TSS2依赖
+GNUTLS_FILE="../feeds/packages/libs/gnutls/Makefile"
+if [ -f "$GNUTLS_FILE" ]; then
+	echo " "
+
+	grep -q -- '--without-tpm2' "$GNUTLS_FILE" || sed -i '/package.mk/a CONFIGURE_ARGS += --without-tpm2' "$GNUTLS_FILE"
+
+	cd $PKG_PATH && echo "gnutls has been fixed!"
 fi
 
 #修复DiskMan编译失败

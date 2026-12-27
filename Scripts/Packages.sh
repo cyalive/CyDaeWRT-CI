@@ -51,7 +51,6 @@ UPDATE_PACKAGE "aurora-config" "eamonxg/luci-app-aurora-config" "master"
 UPDATE_PACKAGE "kucat" "sirpdboy/luci-theme-kucat" "master"
 UPDATE_PACKAGE "kucat-config" "sirpdboy/luci-app-kucat-config" "master"
 
-UPDATE_PACKAGE "homeproxy" "VIKINGYFY/homeproxy" "main"
 UPDATE_PACKAGE "momo" "nikkinikki-org/OpenWrt-momo" "main"
 UPDATE_PACKAGE "nikki" "nikkinikki-org/OpenWrt-nikki" "main"
 #UPDATE_PACKAGE "openclash" "vernesong/OpenClash" "dev" "pkg"
@@ -73,14 +72,37 @@ UPDATE_PACKAGE "partexp" "sirpdboy/luci-app-partexp" "main"
 UPDATE_PACKAGE "qbittorrent" "sbwml/luci-app-qbittorrent" "master" "" "qt6base qt6tools rblibtorrent"
 UPDATE_PACKAGE "qmodem" "FUjr/QModem" "main"
 UPDATE_PACKAGE "quickfile" "sbwml/luci-app-quickfile" "main"
-UPDATE_PACKAGE "viking" "VIKINGYFY/packages" "main" "" "luci-app-timewol luci-app-wolplus"
+UPDATE_PACKAGE "viking" "VIKINGYFY/packages" "main" "" "axonhub diskmanager gecoosac miniupnpd sing-box homeproxy luci-app-timewol luci-app-upnp luci-app-wolplus luci-app-wolultra"
 UPDATE_PACKAGE "vnt" "lmq8267/luci-app-vnt" "main"
 
 
-#UPDATE_PACKAGE "luci-app-daed" "QiuSimons/luci-app-daed" "kix"
-git clone --depth=1 https://github.com/kenzok8/openwrt-daede.git openwrt-daede
+rm -rf ./openwrt-honk
+git clone --depth=1 https://github.com/kenzok8/openwrt-honk.git openwrt-honk
 UPDATE_PACKAGE "luci-app-pushbot" "zzsj0928/luci-app-pushbot" "master"
 UPDATE_PACKAGE "luci-app-lucky" "sirpdboy/luci-app-lucky" "main"
+
+# 适配 owrt 分支 Rust 工具链迁入核心 (include/rust-package.mk)
+MIGRATE_RUST_PACKAGE_HELPERS() {
+	[ -f "../include/rust-package.mk" ] || return 0
+	local makefile
+	while IFS= read -r -d '' makefile; do
+		if grep -Fq 'feeds/packages/lang/rust/rust-package.mk' "$makefile"; then
+			sed -i "s/\$(RUST_ARCH_DEPENDS)/\$(RUST_PKG_DEPENDS)/g" "$makefile"
+			if [[ -f ${makefile%/*}/src/Cargo.lock && ! -d ${makefile%/*}/src/vendor ]] && ! grep -q '^CARGO_PKG_ARGS' "$makefile"; then
+				sed -i '/^include .*rust-package\.mk$/a CARGO_PKG_ARGS:=--locked' "$makefile"
+			fi
+		fi
+		sed -i \
+			-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-package.mk|\$(TOPDIR)/include/rust-package.mk|g" \
+			-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-host-build.mk|\$(TOPDIR)/include/rust-host-build.mk|g" \
+			-e "s|\$(TOPDIR)/feeds/packages/lang/rust/rust-values.mk|\$(TOPDIR)/include/rust-values.mk|g" \
+			-e '/^PKG_BUILD_DEPENDS:=rust\/host$/d' \
+			-e 's|^PKG_BUILD_DEPENDS:=rust/host[[:blank:]]\+|PKG_BUILD_DEPENDS:=|' \
+			"$makefile"
+	done < <(find ../package ../feeds -type f -name Makefile -exec grep -lZF \
+		-e 'feeds/packages/lang/rust/' -e 'PKG_BUILD_DEPENDS:=rust/host' {} +)
+}
+MIGRATE_RUST_PACKAGE_HELPERS
 #更新软件包版本
 UPDATE_VERSION() {
 	local PKG_NAME=$1
@@ -128,16 +150,15 @@ UPDATE_VERSION() {
 
 
 
-#删除官方的默认插件
+#删除官方的默认插件（同时移除上游 feeds 中的 dae/daed/honk，避免与 kenzok8/openwrt-honk 冲突或拉入 bpf-headers）
 rm -rf ../feeds/luci/applications/luci-app-passwall*
 rm -rf ../feeds/luci/applications/luci-app-mosdns
 rm -rf ../feeds/luci/applications/luci-app-dockerman
-rm -rf ../feeds/luci/applications/luci-app-dae
-rm -rf ../feeds/luci/applications/luci-app-daed
+rm -rf ../feeds/luci/applications/luci-app-dae*
+rm -rf ../feeds/luci/applications/luci-app-honk*
 rm -rf ../feeds/luci/applications/luci-app-bypass*
-rm -rf ../feeds/packages/net/dae
-rm -rf ../feeds/packages/net/daed
-rm -rf ../feeds/packages/net/daed-next
+rm -rf ../feeds/packages/net/dae*
+rm -rf ../feeds/packages/net/honk*
 cp -r $GITHUB_WORKSPACE/package/* ./
 #修复libubox报错
 #sed -i '/include $(INCLUDE_DIR)\/cmake.mk/a PKG_BUILD_FLAGS:=no-werror' ../package/libs/libubox/Makefile

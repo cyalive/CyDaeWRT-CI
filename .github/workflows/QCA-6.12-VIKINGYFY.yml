@@ -36,7 +36,7 @@ jobs:
         CONFIG: [IPQ60XX-NOWIFI, IPQ60XX-WIFI]
         SOURCE: [VIKINGYFY/immortalwrt]
 #        SOURCE: [davidtall/VIKINGYFY-immort]
-        BRANCH: [main]
+        BRANCH: [owrt]
 
     #调用公用编译核心WRT-CORE.yml
     uses: ./.github/workflows/WRT-CORE.yml
@@ -46,9 +46,9 @@ jobs:
       #默认主题
       WRT_THEME: argon
       #默认主机名
-      WRT_NAME: DAE-WRT
+      WRT_NAME: HONK-WRT
       #默认WIFI名称
-      WRT_SSID: DAE-WRT
+      WRT_SSID: HONK-WRT
       #默认WIFI密码
       WRT_WORD: 12345678
       #默认地址

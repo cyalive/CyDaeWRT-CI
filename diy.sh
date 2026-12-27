@@ -7,7 +7,7 @@
 #WRT_BRANCH='main'
 
 WRT_REPO='https://github.com/VIKINGYFY/immortalwrt'
-WRT_BRANCH='main'
+WRT_BRANCH='owrt'
 
 if [ -n "$1" ]; then
     # 如果有传递参数，赋值给WRT_TARGET
